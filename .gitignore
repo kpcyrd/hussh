@@ -1,3 +1,4 @@
 /target
 /sshd.key
+/sshd.*.key
 /contrib/*.1

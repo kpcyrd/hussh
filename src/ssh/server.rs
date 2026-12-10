@@ -19,7 +19,7 @@ impl SshServer {
         Self { shared }
     }
 
-    pub async fn run(&mut self, key: PrivateKey, bind: SocketAddr) -> Result<()> {
+    pub async fn run(&mut self, keys: Vec<PrivateKey>, bind: SocketAddr) -> Result<()> {
         let config = self.shared.config();
 
         // Replace the standard SSH banner if one is configured
@@ -46,7 +46,7 @@ impl SshServer {
             */
             auth_rejection_time: Duration::from_millis(250),
             auth_rejection_time_initial: Some(Duration::from_secs(0)),
-            keys: vec![key],
+            keys,
             nodelay: true,
             ..Default::default()
         };

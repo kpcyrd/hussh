@@ -33,7 +33,7 @@ async fn main() -> Result<()> {
     env_logger::init_from_env(Env::default().default_filter_or(log_level));
 
     if args.keygen {
-        let key = keygen::keygen_str()?;
+        let key = keygen::keygen_str(keygen::DEFAULT_ALGORITHM)?;
         println!("{}", key.as_str().trim_end());
         Ok(())
     } else {
@@ -47,7 +47,7 @@ async fn main() -> Result<()> {
             .unwrap_or(DEFAULT_SSHD_BIND_ADDR);
 
         let (shared, relay_rx, honeypot_rx) = Shared::from_config(config);
-        let key = keygen::init_from_path(&args.data_dir.join("sshd.key")).await?;
+        let keys = keygen::init_from_directory(&args.data_dir).await?;
 
         let shared = Arc::new(shared);
         let mut server = ssh::server::SshServer::new(shared.clone());
@@ -62,7 +62,7 @@ async fn main() -> Result<()> {
 
         tokio::select! {
             res = relay::run(relay_rx) => res,
-            res = server.run(key, bind_addr) => res,
+            res = server.run(keys, bind_addr) => res,
             // This task does nothing unless configured
             res = honeypot::logger(shared, honeypot_rx) => Ok(res),
             // Signal handling
