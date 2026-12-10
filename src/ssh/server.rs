@@ -5,6 +5,7 @@ use russh::{MethodKind, MethodSet, SshId, keys::PrivateKey, server::*};
 use std::borrow::Cow;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use tokio::net::TcpListener;
 use tokio::time::Duration;
 
 const SERVER_ID: &str = "SSH-2.0-flowers-are-blooming-in-antarctica";
@@ -51,7 +52,12 @@ impl SshServer {
         };
 
         info!("Starting SSH server on {bind}");
-        self.run_on_address(Arc::new(config), bind).await?;
+        let socket = TcpListener::bind(bind)
+            .await
+            .context("Failed to bind to address")?;
+        self.run_on_socket(Arc::new(config), &socket)
+            .await
+            .context("SSH server has crashed")?;
         bail!("SSH server has stopped unexpectedly")
     }
 }
