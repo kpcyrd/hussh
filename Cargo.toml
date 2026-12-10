@@ -16,9 +16,8 @@ futures-util = { version = "0.3", default-features = false }
 log = "0.4"
 rand = "0.10"
 reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "system-proxy"] }
-# default features but without `rsa`
-russh = { version = "0.65", default-features = false, features = ["flate2", "aws-lc-rs", "serde"] }
+russh = { version = "0.66", features = ["serde"] }
 serde = { version = "1", features = ["derive"] }
-tokio = { version = "1", features = ["fs", "signal"] }
+tokio = { version = "1", features = ["fs", "rt-multi-thread", "signal"] }
 toml = "1"
 zeroize = "1"
