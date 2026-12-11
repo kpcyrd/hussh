@@ -12,17 +12,17 @@ const LEGACY_ED25519_FILE_NAME: &str = "sshd.key";
 
 pub const DEFAULT_ALGORITHM: Algorithm = Algorithm::MlDsa44Ed25519;
 
-pub fn keygen(algo: Algorithm) -> Result<PrivateKey> {
-    let privkey = PrivateKey::random(&mut rand::rng(), algo)?;
+pub fn keygen(algo: &Algorithm) -> Result<PrivateKey> {
+    let privkey = PrivateKey::random(&mut rand::rng(), algo.clone())?;
     let pubkey = privkey.public_key();
 
     let fp = pubkey.fingerprint(HashAlg::Sha256);
-    info!("Generated ssh key: {fp}");
+    info!("Generated {} key: {fp}", algo.as_str());
 
     Ok(privkey)
 }
 
-pub fn keygen_str(algo: Algorithm) -> Result<Zeroizing<String>> {
+pub fn keygen_str(algo: &Algorithm) -> Result<Zeroizing<String>> {
     let privkey = keygen(algo)?;
     let privkey = privkey.to_openssh(LineEnding::LF)?;
     Ok(privkey)
@@ -44,13 +44,13 @@ pub async fn init_from_directory(path: &Path) -> Result<Vec<PrivateKey>> {
             .ok();
     }
 
-    let mldsa44_ed25519 = init_from_file_path(&mldsa44_ed25519, Algorithm::MlDsa44Ed25519).await?;
-    let ed25519 = init_from_file_path(&ed25519, Algorithm::Ed25519).await?;
+    let mldsa44_ed25519 = init_from_file_path(&mldsa44_ed25519, &Algorithm::MlDsa44Ed25519).await?;
+    let ed25519 = init_from_file_path(&ed25519, &Algorithm::Ed25519).await?;
 
     Ok(vec![mldsa44_ed25519, ed25519])
 }
 
-async fn init_from_file_path(path: &Path, algo: Algorithm) -> Result<PrivateKey> {
+async fn init_from_file_path(path: &Path, algo: &Algorithm) -> Result<PrivateKey> {
     debug!("Loading ssh private key from: {path:?}");
     match fs::read_to_string(path).await {
         Ok(buf) => {
@@ -91,11 +91,11 @@ mod tests {
 
     #[test]
     fn test_keygen_ed25519() {
-        keygen(Algorithm::Ed25519).unwrap();
+        keygen(&Algorithm::Ed25519).unwrap();
     }
 
     #[test]
     fn test_keygen_mldsa44_ed25519() {
-        keygen(Algorithm::MlDsa44Ed25519).unwrap();
+        keygen(&Algorithm::MlDsa44Ed25519).unwrap();
     }
 }

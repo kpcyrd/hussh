@@ -33,7 +33,7 @@ async fn main() -> Result<()> {
     env_logger::init_from_env(Env::default().default_filter_or(log_level));
 
     if args.keygen {
-        let key = keygen::keygen_str(keygen::DEFAULT_ALGORITHM)?;
+        let key = keygen::keygen_str(&keygen::DEFAULT_ALGORITHM)?;
         println!("{}", key.as_str().trim_end());
         Ok(())
     } else {
