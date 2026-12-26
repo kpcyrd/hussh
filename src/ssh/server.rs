@@ -21,41 +21,42 @@ impl SshServer {
 
     pub async fn run(&mut self, keys: Vec<PrivateKey>, bind: SocketAddr) -> Result<()> {
         let config = self.shared.config();
+        let mut russh = russh::server::Config::default();
+
+        // Set host keys
+        russh.keys = keys;
 
         // Replace the standard SSH banner if one is configured
-        let server_id = config
-            .honeypot
-            .spoof_server_id
-            .clone()
-            .map(Cow::Owned)
-            .unwrap_or(Cow::Borrowed(SERVER_ID));
+        russh.server_id = SshId::Standard(
+            config
+                .honeypot
+                .spoof_server_id
+                .clone()
+                .map(Cow::Owned)
+                .unwrap_or(Cow::Borrowed(SERVER_ID)),
+        );
 
         // Make incorrect claims about password authentication if configured to do so
-        let methods = MethodSet::from(if config.honeypot.bait_password_bruteforce {
+        russh.methods = MethodSet::from(if config.honeypot.bait_password_bruteforce {
             [MethodKind::Password, MethodKind::PublicKey].as_slice()
         } else {
             [MethodKind::PublicKey].as_slice()
         });
 
-        let config = russh::server::Config {
-            server_id: SshId::Standard(server_id),
-            methods,
-            /*
-            keepalive_interval: Some(KEEPALIVE_INTERVAL),
-            keepalive_max: KEEPALIVE_MAX as usize,
-            */
-            auth_rejection_time: Duration::from_millis(250),
-            auth_rejection_time_initial: Some(Duration::from_secs(0)),
-            keys,
-            nodelay: true,
-            ..Default::default()
-        };
+        // More russh configuration
+        russh.auth_rejection_time = Duration::from_millis(250);
+        russh.auth_rejection_time_initial = Some(Duration::from_secs(0));
+        russh.nodelay = true;
+        /*
+        russh.keepalive_interval = Some(KEEPALIVE_INTERVAL);
+        russh.keepalive_max = KEEPALIVE_MAX as usize;
+        */
 
         info!("Starting SSH server on {bind}");
         let socket = TcpListener::bind(bind)
             .await
             .context("Failed to bind to address")?;
-        self.run_on_socket(Arc::new(config), &socket)
+        self.run_on_socket(Arc::new(russh), &socket)
             .await
             .context("SSH server has crashed")?;
         bail!("SSH server has stopped unexpectedly")
